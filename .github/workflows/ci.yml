@@ -20,7 +20,7 @@ jobs:
     # Same database the tests default to locally (docker-compose.test.yml).
     services:
       postgres:
-        image: postgres:16
+        image: timescale/timescaledb:2.31.2-pg16
         env:
           POSTGRES_USER: monli
           POSTGRES_PASSWORD: monli
