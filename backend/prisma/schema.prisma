@@ -178,9 +178,12 @@ model TargetMetricOverride {
   @@map("target_metric_overrides")
 }
 
-// Time-series data
+// Time-series data. A TimescaleDB hypertable in daily chunks, which are dropped
+// after 30 days (see the metric_readings_hypertable migration). recordedAt is
+// part of the key because every unique constraint must include the partition
+// column.
 model MetricReading {
-  id          BigInt   @id @default(autoincrement())
+  id          BigInt   @default(autoincrement())
   targetId    Int      @map("target_id")
   metricId    Int      @map("metric_id")
   // Set exactly when the metric is per-device.
@@ -192,6 +195,7 @@ model MetricReading {
   metric    Metric           @relation(fields: [metricId], references: [id])
   interface TargetInterface? @relation(fields: [interfaceId], references: [id], onDelete: Cascade)
 
+  @@id([id, recordedAt])
   @@index([targetId, metricId, interfaceId, recordedAt(sort: Desc)], name: "idx_readings_target_metric_time")
   @@map("metric_readings")
 }

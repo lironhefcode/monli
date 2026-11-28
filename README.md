@@ -171,6 +171,27 @@ credentials from `.env`, so any client (psql, pgAdmin, DBeaver) can connect
 directly. The tables to watch while testing are `targets` and
 `enrollment_tokens`.
 
+The database runs on the `timescale/timescaledb` image (Postgres 16 with
+TimescaleDB). `metric_readings` is a hypertable split into daily chunks, and a
+TimescaleDB background job drops each chunk once all its readings are more
+than 30 days old.
+
+### Upgrading from the plain Postgres image
+
+Volumes created before the switch to TimescaleDB can't be reused. The new
+image is built on Alpine, and its text sort order differs from the Debian
+`postgres:16` image, which can corrupt indexes on text columns. Recreate the
+volume. The first start then runs every migration and the seed again:
+
+```
+docker compose down
+docker volume rm monli_monli_postgres_data
+docker compose up -d --build
+```
+
+To keep existing data, `pg_dump` it before `docker compose down` and restore
+it into the new database.
+
 ## Checks
 
 CI (`.github/workflows/ci.yml`) runs these on every pull request to `main`.
