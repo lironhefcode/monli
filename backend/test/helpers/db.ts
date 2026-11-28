@@ -1,11 +1,15 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../src/db/prisma.js";
+import { settleNotifications } from "../../src/services/notifications.service.js";
 import { createTarget as createTargetService } from "../../src/services/targets.service.js";
 import { assertTestDatabase } from "./test-database.js";
 
 // Empties every table and restarts ids, for a clean slate per test.
 export async function resetDb() {
   assertTestDatabase(process.env.DATABASE_URL);
+  // The previous test's alert notifications may still be querying. TRUNCATE
+  // racing those queries for table locks can deadlock.
+  await settleNotifications();
   // Every table but Prisma's migration log, so new tables are covered too.
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
