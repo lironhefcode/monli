@@ -71,10 +71,19 @@ const ALERTS_URL = `${new URL(env.PUBLIC_API_URL).origin}/alerts`;
 
 const colors = { critical: 0xdc2626, warning: 0xf59e0b, resolved: 0x16a34a };
 
+// Sends that have started but not finished, so callers can wait them out.
+const inFlight = new Set<Promise<void>>();
+
 export function notifyAlert(event: AlertEvent, alertId: number, resolution?: Resolution) {
-  sendAlert(event, alertId, resolution).catch((err: unknown) =>
-    console.error(`notification for alert ${alertId} failed`, err)
-  );
+  const sending = sendAlert(event, alertId, resolution)
+    .catch((err: unknown) => console.error(`notification for alert ${alertId} failed`, err))
+    .finally(() => inFlight.delete(sending));
+  inFlight.add(sending);
+}
+
+// Resolves once every notification started so far has been sent or has failed.
+export async function settleNotifications() {
+  await Promise.all(inFlight);
 }
 
 // The enabled rules matching the alert's team and priority. p1 is highest, so
